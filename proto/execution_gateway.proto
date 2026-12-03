@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package execution_gateway;
+
+service ExecutionGateway {
+  // Institutional clients submit pre-signed base64/raw transaction payloads for ultra-low-latency Jito bundle dispatch
+  rpc SubmitBundle (BundleRequest) returns (BundleResponse);
+}
+
+message BundleRequest {
+  string api_key = 1;
+  repeated bytes signed_transactions = 2;
+  uint64 tip_lamports = 3;
+  string target_region = 4; // e.g., "ny", "amsterdam", "tokyo", "global"
+}
+
+message BundleResponse {
+  bool accepted = 1;
+  string bundle_id = 2;
+  uint64 internal_latency_micros = 3;
+  string status_message = 4;
+}
