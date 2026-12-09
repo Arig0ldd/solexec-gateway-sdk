@@ -109,3 +109,18 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
         f"accepted={response.accepted} bundle_id={response.bundle_id} "
         f"gateway_micros={response.internal_latency_micros} status={response.status_message}"
     )
+
+## Standalone A/B Latency Benchmark (`benchmark/`)
+
+Test SolExec's global multi-region gRPC dispatch against direct Jito JSON-RPC using a throwaway burner wallet (`0.005–0.01 SOL`) without running a full trading stack:
+
+    cd benchmark
+    solana-keygen new --no-bip39-passphrase -o /tmp/burner.json
+    SOLEXEC_API_KEY="YOUR_SOLEXEC_API_KEY" \
+    BURNER_KEYPAIR="/tmp/burner.json" \
+    TRIALS=5 \
+    TIP_LAMPORTS=10000 \
+    cargo run --release
+
+- **Paced & Safe:** Alternates distinct signed tip transactions with a 1.5s interval to avoid duplicate-signature collisions and `429` bursts.
+- **Strictly Non-Custodial:** Signs locally via `solana-sdk`; private keys never leave your machine.
