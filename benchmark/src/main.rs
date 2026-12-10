@@ -52,6 +52,7 @@ async fn main() -> Result<()> {
     let rpc_url = env::var("SOLANA_RPC_URL").unwrap_or_else(|_| "https://api.mainnet-beta.solana.com".into());
     let trials: usize = env::var("TRIALS").unwrap_or_else(|_| "5".into()).parse()?;
     let tip_lamports: u64 = env::var("TIP_LAMPORTS").unwrap_or_else(|_| "10000".into()).parse()?;
+    let target_region = env::var("TARGET_REGION").unwrap_or_else(|_| "race".into());
 
     let payer = read_keypair_file(&keypair_path).map_err(|e| anyhow::anyhow!("Keypair error: {e}"))?;
     let rpc = RpcClient::new_with_commitment(rpc_url, CommitmentConfig::confirmed());
@@ -94,7 +95,7 @@ async fn main() -> Result<()> {
                 api_key: api_key.clone(),
                 signed_transactions: vec![sol_tx],
                 tip_lamports,
-                target_region: "global".into(),
+                target_region: target_region.clone(),
             })
             .await?
             .into_inner();

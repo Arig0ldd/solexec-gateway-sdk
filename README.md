@@ -1,6 +1,8 @@
 # SolExec Institutional Solana Execution Gateway SDK
 
-Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solexec.xyz:50051) for low-latency Jito bundle submission across regional Block Engines (ny, amsterdam, tokyo, global, or race).
+Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solexec.xyz:50051) for low-latency Jito bundle submission across 6 regional Block Engines (`ny`, `slc`, `amsterdam`, `frankfurt`, `tokyo`, `global`, or concurrent `race` fan-out).
+
+- **Self-Serve API Keys & Live SOL Billing:** [https://solexec.xyz](https://solexec.xyz)
 
 ## Architecture & Security Model
 
@@ -23,7 +25,7 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
       string api_key = 1;
       repeated bytes signed_transactions = 2;
       uint64 tip_lamports = 3;
-      string target_region = 4; // e.g., "ny", "amsterdam", "tokyo", "global"
+      string target_region = 4; // "race" (6-region fan-out) or "ny", "slc", "amsterdam", "frankfurt", "tokyo", "global"
     }
 
     message BundleResponse {
@@ -67,7 +69,7 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
                 api_key: "YOUR_SOLEXEC_API_KEY".to_string(),
                 signed_transactions: vec![signed_tx_wire_bytes],
                 tip_lamports: 10_000,
-                target_region: "ny".to_string(),
+                target_region: "race".to_string(),
             })
             .await?
             .into_inner();
@@ -100,7 +102,7 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
             api_key="YOUR_SOLEXEC_API_KEY",
             signed_transactions=[signed_tx_wire_bytes],
             tip_lamports=10_000,
-            target_region="ny",
+            target_region="race",
         ),
         timeout=2.0,
     )
