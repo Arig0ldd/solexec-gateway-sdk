@@ -1,23 +1,32 @@
-# SolExec Institutional Solana Execution Gateway SDK
+# SolExec Solana gRPC Gateway SDK
 
-Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solexec.xyz:50051) for low-latency Jito bundle submission across 6 regional Block Engines (`ny`, `slc`, `amsterdam`, `frankfurt`, `tokyo`, `global`, or concurrent `race` fan-out).
+Non-custodial, TLS-encrypted gRPC transaction routing gateway hosted in New York (`ny.solexec.xyz:50051`) for low-latency multi-region submission across 6 endpoints (`ny`, `slc`, `amsterdam`, `frankfurt`, `tokyo`, `global`, or concurrent `race` fan-out).
 
-- **Self-Serve API Keys & Live SOL Billing:** [https://solexec.xyz](https://solexec.xyz)
+- **Self-Serve API Keys & Fixed SOL Plans:** [https://solexec.xyz](https://solexec.xyz)
+- **Support:** `support@solexec.xyz`
 
 ## Architecture & Security Model
 
-- Endpoint: https://ny.solexec.xyz:50051 (TLS 1.3 via Let's Encrypt / WebPKI)
-- Non-Custodial: Clients sign all Solana transactions locally. Private keys never leave your infrastructure; only raw signed transaction wire bytes are transmitted over gRPC.
-- Tip Requirement: Include a transfer of at least 1,000 lamports (10,000+ recommended) to an official Jito mainnet tip account inside your bundle.
+- **Endpoint:** `https://ny.solexec.xyz:50051` (TLS 1.3 via Let's Encrypt / WebPKI)
+- **Non-Custodial:** Clients sign all Solana transactions locally. Private keys never leave your infrastructure; only raw signed transaction wire bytes are transmitted over gRPC.
+- **Tip Requirement:** Include a transfer of at least 1,000 lamports (10,000+ recommended) to a compatible mainnet tip account inside your bundle payload.
 
-## Protobuf Contract (proto/execution_gateway.proto)
+## Dedicated Throughput Tiers (Fixed 30-Day SOL Plans)
+
+| Plan | Rate Cap | Routing | 30-Day Price |
+| :--- | :--- | :--- | :--- |
+| **Starter** | 50 req/s | 6-region Jito-compatible block engine routing | **2.5 SOL** |
+| **Pro** | 150 req/s | 6-region multi-endpoint dispatch + burst headroom | **5.0 SOL** |
+| **Enterprise** | 500 req/s | High-concurrency multi-service production routing | **8.5 SOL** |
+
+## Protobuf Contract (`proto/execution_gateway.proto`)
 
     syntax = "proto3";
 
     package execution_gateway;
 
     service ExecutionGateway {
-      // Institutional clients submit pre-signed base64/raw transaction payloads for ultra-low-latency Jito bundle dispatch
+      // Clients submit pre-signed raw transaction payloads for low-latency multi-region gRPC dispatch
       rpc SubmitBundle (BundleRequest) returns (BundleResponse);
     }
 
@@ -35,8 +44,9 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
       string status_message = 4;
     }
 
-## Rust Client Example (tonic + webpki-roots)
+## Rust Client Example (`tonic` + `webpki-roots`)
 
+    use std::time::Duration;
     use tonic::transport::{Channel, ClientTlsConfig};
     use pb::execution_gateway_client::ExecutionGatewayClient;
     use pb::BundleRequest;
@@ -56,6 +66,8 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
         let channel = Channel::from_static("https://ny.solexec.xyz:50051")
             .tls_config(tls)?
             .tcp_nodelay(true)
+            .http2_keep_alive_interval(Duration::from_secs(15))
+            .keep_alive_while_idle(true)
             .connect()
             .await?;
 
@@ -84,7 +96,7 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
         Ok(())
     }
 
-## Python Client Example (grpcio)
+## Python Client Example (`grpcio`)
 
     import grpc
     import execution_gateway_pb2 as pb
@@ -114,7 +126,7 @@ Non-custodial, TLS-encrypted gRPC execution gateway hosted in New York (ny.solex
 
 ## Standalone A/B Latency Benchmark (`benchmark/`)
 
-Test SolExec's global multi-region gRPC dispatch against direct Jito JSON-RPC using a throwaway burner wallet (`0.005–0.01 SOL`) without running a full trading stack:
+Test SolExec's global multi-region gRPC dispatch against standard JSON-RPC submission using a throwaway burner wallet (`0.005–0.01 SOL`):
 
     cd benchmark
     solana-keygen new --no-bip39-passphrase -o /tmp/burner.json
@@ -129,7 +141,7 @@ Test SolExec's global multi-region gRPC dispatch against direct Jito JSON-RPC us
 
 ## Production gRPC Integration Best Practices
 
-- **Reuse a Single `Channel` (`ExecutionGatewayClient` is cheap to `.clone()`):** Never open a new TLS 1.3 handshake per bundle. Build one `Channel` at startup with `.tcp_nodelay(true)`, `.http2_keep_alive_interval(Duration::from_secs(15))`, and `.keep_alive_while_idle(true)` so HTTP/2 streams stay warm between bursts.
+- **Reuse a Single `Channel` (`ExecutionGatewayClient` is cheap to `.clone()`):** Never open a new TLS 1.3 handshake per request. Build one `Channel` at startup with `.tcp_nodelay(true)`, `.http2_keep_alive_interval(Duration::from_secs(15))`, and `.keep_alive_while_idle(true)` so HTTP/2 streams stay warm between bursts.
 - **Concurrent Fan-Out:** Clone `ExecutionGatewayClient<Channel>` across `tokio::spawn` tasks to multiplex concurrent `SubmitBundle` calls over a single HTTP/2 connection.
 - **gRPC Status Codes:**
   - `UNAUTHENTICATED`: Missing, invalid, or expired `api_key`.
@@ -138,6 +150,6 @@ Test SolExec's global multi-region gRPC dispatch against direct Jito JSON-RPC us
 
 ## Operator & Legal Disclosures
 
-- **Operator:** SolExec Infrastructure — Operated by Joshua Yitna (Philadelphia, PA, United States) · Support: `joshuayitna@gmail.com`
+- **Operator:** SolExec Infrastructure · Philadelphia, PA, United States · Support: `support@solexec.xyz`
 - **Policies:** [Terms of Service & Billing Policy](https://solexec.xyz/terms) · [Privacy Policy](https://solexec.xyz/privacy)
 - **Non-Affiliation Disclaimer:** SolExec is an independent software infrastructure provider and is not affiliated with, endorsed by, or sponsored by the Solana Foundation, Solana Labs, or Jito Labs.
